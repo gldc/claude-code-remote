@@ -53,3 +53,13 @@ def test_persistence(tmp_path):
     engine2 = WorkflowEngine(wf_dir)
     assert len(engine2.list()) == 1
     assert engine2.list()[0].name == "persistent"
+
+
+def test_save_rejects_path_traversal(engine):
+    """Defense-in-depth: file writes must stay within workflow_dir."""
+    from claude_code_remote.models import Workflow
+    import pytest
+
+    wf = Workflow.model_construct(id="../../etc/evil", name="hack")
+    with pytest.raises(ValueError, match="outside"):
+        engine._save(wf)
