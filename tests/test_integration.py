@@ -8,16 +8,26 @@ from claude_code_remote.server import create_app
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr("claude_code_remote.config.SESSION_DIR", tmp_path / "sessions")
+    # Patch on the consuming module (server.py imports via `from config import X`)
+    monkeypatch.setattr("claude_code_remote.server.SESSION_DIR", tmp_path / "sessions")
     monkeypatch.setattr(
-        "claude_code_remote.config.TEMPLATE_DIR", tmp_path / "templates"
+        "claude_code_remote.server.TEMPLATE_DIR", tmp_path / "templates"
     )
-    monkeypatch.setattr("claude_code_remote.config.PUSH_FILE", tmp_path / "push.json")
+    monkeypatch.setattr("claude_code_remote.server.PUSH_FILE", tmp_path / "push.json")
+    # Isolate native session discovery from ~/.claude/
+    monkeypatch.setattr(
+        "claude_code_remote.server.NativeSessionReader",
+        lambda: __import__(
+            "claude_code_remote.native_sessions", fromlist=["NativeSessionReader"]
+        ).NativeSessionReader(claude_dir=tmp_path / "claude"),
+    )
+    # Don't seed builtin templates
+    monkeypatch.setattr("claude_code_remote.templates.BUILTIN_TEMPLATES", [])
     app = create_app(skip_auth=True)
     return TestClient(app)
 
 
-def test_full_workflow(client):
+def test_full_workflow(client, tmp_path):
     # Server status
     resp = client.get("/api/status")
     assert resp.status_code == 200
@@ -35,16 +45,20 @@ def test_full_workflow(client):
     assert resp.status_code == 201
     template_id = resp.json()["id"]
 
-    # List templates
+    # List templates (builtins patched out in fixture)
     resp = client.get("/api/templates")
     assert len(resp.json()) == 1
+
+    # Use real temp dir — list_sessions() filters out /tmp
+    project = tmp_path / "project"
+    project.mkdir()
 
     # Create session
     resp = client.post(
         "/api/sessions",
         json={
             "name": "debug-auth",
-            "project_dir": "/tmp",
+            "project_dir": str(project),
             "initial_prompt": "fix login bug",
             "template_id": template_id,
         },
