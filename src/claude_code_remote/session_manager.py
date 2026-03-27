@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from claude_code_remote.safe_path import safe_child_path
 from claude_code_remote.models import (
     Session,
     SessionCreate,
@@ -161,14 +162,14 @@ class SessionManager:
         self._stop_process(session_id)
         self.sessions.pop(session_id, None)
         self.ws_subscribers.pop(session_id, None)
-        path = self.session_dir / f"{session_id}.json"
+        path = safe_child_path(self.session_dir, f"{session_id}.json")
         path.unlink(missing_ok=True)
 
     def persist_session(self, session_id: str) -> None:
         session = self.sessions.get(session_id)
         if not session:
             return
-        path = self.session_dir / f"{session_id}.json"
+        path = safe_child_path(self.session_dir, f"{session_id}.json")
         path.write_text(session.model_dump_json(indent=2))
         os.chmod(path, 0o600)
 
