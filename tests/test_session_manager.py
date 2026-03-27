@@ -31,9 +31,12 @@ def test_list_sessions_empty(manager):
     assert manager.list_sessions() == []
 
 
-def test_list_sessions_with_filter(manager):
-    req1 = SessionCreate(name="a", project_dir="/tmp", initial_prompt="x")
-    req2 = SessionCreate(name="b", project_dir="/tmp", initial_prompt="y")
+def test_list_sessions_with_filter(manager, tmp_path):
+    # list_sessions() filters out /tmp and /private/tmp — use a real temp dir
+    project = tmp_path / "project"
+    project.mkdir()
+    req1 = SessionCreate(name="a", project_dir=str(project), initial_prompt="x")
+    req2 = SessionCreate(name="b", project_dir=str(project), initial_prompt="y")
     s1 = manager.create_session(req1)
     s2 = manager.create_session(req2)
     s1.status = SessionStatus.RUNNING
