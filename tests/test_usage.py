@@ -19,27 +19,27 @@ def test_get_oauth_token_file(tmp_path, monkeypatch):
 
 def test_parse_usage(usage_client):
     data = {
-        "five_hour": {"percent_remaining": 97, "resets_in_seconds": 10500},
+        "five_hour": {"utilization": 0.03, "resets_at": "2026-03-27T15:30:00Z"},
         "seven_day": {
-            "percent_remaining": 88,
-            "reserve_percent": 7,
-            "resets_in_seconds": 460500,
+            "utilization": 0.12,
+            "resets_at": "2026-04-03T15:30:00Z",
         },
-        "seven_day_sonnet": {"percent_remaining": 93, "resets_in_seconds": 46500},
-        "extra_usage": {"monthly_spend": 0, "monthly_limit": 50},
-        "rate_limit_tier": "Max",
+        "seven_day_sonnet": {"utilization": 0.07, "resets_at": "2026-04-03T15:30:00Z"},
+        "extra_usage": {"is_enabled": False, "monthly_limit": 50, "used_credits": 0},
     }
     usage = usage_client._parse_usage(data)
-    assert usage.session.percent_remaining == 97
-    assert usage.weekly.reserve_percent == 7
-    assert usage.sonnet.percent_remaining == 93
-    assert usage.plan_tier == "Max"
+    assert usage.five_hour.utilization == 0.03
+    assert usage.seven_day.utilization == 0.12
+    assert usage.seven_day_sonnet.utilization == 0.07
+    assert usage.plan_tier == "max"
 
 
 @pytest.mark.asyncio
 async def test_cache_ttl(usage_client):
     """Second call within TTL returns cached data."""
-    mock_data = {"five_hour": {"percent_remaining": 50, "resets_in_seconds": 100}}
+    mock_data = {
+        "five_hour": {"utilization": 0.50, "resets_at": "2026-03-27T15:30:00Z"}
+    }
 
     mock_response = MagicMock()
     mock_response.json.return_value = mock_data
@@ -57,7 +57,7 @@ async def test_cache_ttl(usage_client):
             r1 = await usage_client.get_usage()
             r2 = await usage_client.get_usage()
             assert call_count == 1  # Cached
-            assert r1.session.percent_remaining == 50
+            assert r1.five_hour.utilization == 0.50
 
 
 @pytest.mark.asyncio
