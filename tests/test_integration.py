@@ -3,6 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from claude_code_remote.native_sessions import (
+    NativeSessionReader as _NativeSessionReader,
+)
 from claude_code_remote.server import create_app
 
 
@@ -17,9 +20,7 @@ def client(tmp_path, monkeypatch):
     # Isolate native session discovery from ~/.claude/
     monkeypatch.setattr(
         "claude_code_remote.server.NativeSessionReader",
-        lambda: __import__(
-            "claude_code_remote.native_sessions", fromlist=["NativeSessionReader"]
-        ).NativeSessionReader(claude_dir=tmp_path / "claude"),
+        lambda: _NativeSessionReader(claude_dir=tmp_path / "claude"),
     )
     # Don't seed builtin templates
     monkeypatch.setattr("claude_code_remote.templates.BUILTIN_TEMPLATES", [])
@@ -104,14 +105,17 @@ def test_full_workflow(client, tmp_path):
     assert resp.status_code == 204
 
 
-def test_session_limit(client):
+def test_session_limit(client, tmp_path):
+    # Use real temp dir — list_sessions() filters out /tmp
+    project = tmp_path / "project"
+    project.mkdir()
     # Create max sessions
     for i in range(5):
         resp = client.post(
             "/api/sessions",
             json={
                 "name": f"s{i}",
-                "project_dir": "/tmp",
+                "project_dir": str(project),
                 "initial_prompt": "x",
             },
         )
