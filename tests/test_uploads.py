@@ -100,3 +100,10 @@ def test_ensure_gitignore_idempotent(tmp_path):
     ensure_gitignore(str(tmp_path))
     content = (tmp_path / ".gitignore").read_text()
     assert content.count("claude-uploads/") == 1
+
+
+def test_ensure_gitignore_rejects_traversal(tmp_path):
+    """project_dir with traversal components should be rejected."""
+    fake_dir = str(tmp_path / ".." / ".." / "etc")
+    with pytest.raises(ValueError, match="traversal"):
+        ensure_gitignore(fake_dir)
