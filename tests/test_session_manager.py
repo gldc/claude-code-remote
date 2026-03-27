@@ -84,3 +84,18 @@ def test_persist_and_load(manager, tmp_session_dir):
     loaded = manager2.get_session(session.id)
     assert loaded is not None
     assert loaded.name == "persist"
+
+
+def test_persist_rejects_path_traversal(manager):
+    """Defense-in-depth: file writes must stay within session_dir."""
+    from claude_code_remote.models import Session
+    import pytest
+
+    s = Session.model_construct(
+        id="../../etc/evil",
+        name="hack",
+        project_dir="/tmp",
+    )
+    manager.sessions["../../etc/evil"] = s
+    with pytest.raises(ValueError, match="outside"):
+        manager.persist_session("../../etc/evil")

@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 
 from claude_code_remote.models import Template, TemplateCreate
+from claude_code_remote.safe_path import safe_child_path
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,7 @@ class TemplateStore:
                 self.templates[builtin.id] = builtin
 
     def _save(self, template: Template) -> None:
-        path = self.template_dir / f"{template.id}.json"
+        path = safe_child_path(self.template_dir, f"{template.id}.json")
         path.write_text(template.model_dump_json(indent=2))
 
     def create(self, req: TemplateCreate) -> Template:
@@ -107,5 +108,5 @@ class TemplateStore:
 
     def delete(self, template_id: str) -> None:
         self.templates.pop(template_id, None)
-        path = self.template_dir / f"{template_id}.json"
+        path = safe_child_path(self.template_dir, f"{template_id}.json")
         path.unlink(missing_ok=True)

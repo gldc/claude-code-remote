@@ -75,7 +75,10 @@ def save_upload(project_dir: str, filename: str, content: bytes) -> dict:
 
 def ensure_gitignore(project_dir: str) -> None:
     """Ensure claude-uploads/ is in the project's .gitignore."""
-    gitignore_path = Path(project_dir) / ".gitignore"
+    if ".." in Path(project_dir).parts:
+        raise ValueError(f"Path traversal detected in project_dir: {project_dir!r}")
+    resolved = Path(project_dir).resolve()
+    gitignore_path = resolved / ".gitignore"
     entry = f"{UPLOAD_DIR_NAME}/"
 
     if gitignore_path.exists():

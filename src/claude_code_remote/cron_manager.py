@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from croniter import croniter
 
+from claude_code_remote.safe_path import safe_child_path
 from claude_code_remote.models import (
     CronExecutionMode,
     CronJob,
@@ -52,7 +53,7 @@ class CronManager:
                 logger.error(f"Failed to load cron job {path}: {e}")
 
     def _save(self, job: CronJob) -> None:
-        path = self.cron_dir / f"{job.id}.json"
+        path = safe_child_path(self.cron_dir, f"{job.id}.json")
         path.write_text(job.model_dump_json(indent=2))
 
     def _validate_schedule(self, schedule: str) -> None:
@@ -118,7 +119,7 @@ class CronManager:
     def delete(self, job_id: str) -> None:
         self._unregister_scheduler_job(job_id)
         self.jobs.pop(job_id, None)
-        path = self.cron_dir / f"{job_id}.json"
+        path = safe_child_path(self.cron_dir, f"{job_id}.json")
         path.unlink(missing_ok=True)
 
     def toggle(self, job_id: str) -> CronJob:

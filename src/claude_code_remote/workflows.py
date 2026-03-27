@@ -7,6 +7,7 @@ import json
 import logging
 from pathlib import Path
 
+from .safe_path import safe_child_path
 from .models import (
     Workflow,
     WorkflowStep,
@@ -35,7 +36,7 @@ class WorkflowEngine:
                 logger.error("Failed to load workflow %s: %s", path, e)
 
     def _save(self, workflow: Workflow) -> None:
-        path = self.workflow_dir / f"{workflow.id}.json"
+        path = safe_child_path(self.workflow_dir, f"{workflow.id}.json")
         path.write_text(workflow.model_dump_json(indent=2))
 
     def create(self, name: str, steps: list[WorkflowStep]) -> Workflow:
@@ -61,7 +62,7 @@ class WorkflowEngine:
     def delete(self, workflow_id: str) -> bool:
         if workflow_id in self.workflows:
             del self.workflows[workflow_id]
-            path = self.workflow_dir / f"{workflow_id}.json"
+            path = safe_child_path(self.workflow_dir, f"{workflow_id}.json")
             path.unlink(missing_ok=True)
             return True
         return False

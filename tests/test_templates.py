@@ -60,3 +60,13 @@ def test_filter_by_tag(store):
     templates = store.list()
     review_templates = [t for t in templates if "review" in t.tags]
     assert len(review_templates) >= 1
+
+
+def test_save_rejects_path_traversal(store):
+    """Defense-in-depth: file writes must stay within template_dir."""
+    from claude_code_remote.models import Template
+    import pytest
+
+    t = Template.model_construct(id="../../etc/evil", name="hack", initial_prompt="hi")
+    with pytest.raises(ValueError, match="outside"):
+        store._save(t)

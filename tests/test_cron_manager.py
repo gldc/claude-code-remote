@@ -148,6 +148,26 @@ def test_invalid_cron_expression_raises(cron_mgr, session_config):
         cron_mgr.create(req)
 
 
+def test_save_rejects_path_traversal(cron_mgr):
+    """Defense-in-depth: even if validation is bypassed, file ops must stay in cron_dir."""
+    from claude_code_remote.models import CronJob
+    from datetime import datetime, timezone
+    import pytest
+
+    job = CronJob.model_construct(
+        id="../../etc/evil",
+        name="hack",
+        project_dir="/tmp",
+        prompt="hi",
+        schedule="* * * * *",
+        enabled=False,
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+    with pytest.raises(ValueError, match="outside"):
+        cron_mgr._save(job)
+
+
 def test_persistence_across_reload(tmp_cron_dir, tmp_history_file, session_config):
     mgr1 = CronManager(
         cron_dir=tmp_cron_dir, history_file=tmp_history_file, session_mgr=None
