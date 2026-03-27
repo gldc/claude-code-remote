@@ -61,6 +61,12 @@ def test_write_preserves_other_keys(tmp_path):
 def test_add_and_remove_server(tmp_path, monkeypatch):
     config_file = tmp_path / ".mcp.json"
     monkeypatch.setattr("claude_code_remote.mcp.GLOBAL_MCP_CONFIG", config_file)
+    # Isolate from real user config and plugin servers
+    monkeypatch.setattr(
+        "claude_code_remote.mcp._discover_user_config_servers",
+        lambda project_dir=None: [],
+    )
+    monkeypatch.setattr("claude_code_remote.mcp._discover_plugin_servers", lambda: [])
 
     server = MCPServer(name="test-srv", command="echo", args=["hello"])
     add_mcp_server(server)
