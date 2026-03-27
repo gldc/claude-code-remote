@@ -1,4 +1,5 @@
 # tests/test_models.py
+import pytest
 from claude_code_remote.models import (
     Session,
     SessionStatus,
@@ -8,6 +9,11 @@ from claude_code_remote.models import (
     Project,
     ProjectType,
     PushSettings,
+    ApprovalRule,
+    Workflow,
+    WorkflowStep,
+    CronJob,
+    CronExecutionMode,
 )
 
 
@@ -54,3 +60,73 @@ def test_native_event_format():
 def test_project_type_detection():
     assert ProjectType.PYTHON == "python"
     assert ProjectType.NODE == "node"
+
+
+class TestIdValidation:
+    """All models with ID fields must reject path traversal characters."""
+
+    @pytest.mark.parametrize(
+        "bad_id",
+        [
+            "../etc/passwd",
+            "abc/def",
+            "abc..def",
+            "",
+            "ABC123",  # uppercase not allowed
+        ],
+    )
+    def test_session_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            Session(id=bad_id, name="test", project_dir="/tmp/test")
+
+    @pytest.mark.parametrize("bad_id", ["../x", "a/b", ""])
+    def test_template_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            Template(id=bad_id, name="test", initial_prompt="test")
+
+    @pytest.mark.parametrize("bad_id", ["../x", "a/b", ""])
+    def test_approval_rule_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            ApprovalRule(id=bad_id, tool_pattern="*")
+
+    @pytest.mark.parametrize("bad_id", ["../x", "a/b", ""])
+    def test_workflow_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            Workflow(id=bad_id, name="test")
+
+    @pytest.mark.parametrize("bad_id", ["../x", "a/b", ""])
+    def test_workflow_step_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            WorkflowStep.model_validate(
+                {
+                    "id": bad_id,
+                    "session_config": {
+                        "name": "test",
+                        "project_dir": "/tmp",
+                        "initial_prompt": "hi",
+                    },
+                }
+            )
+
+    @pytest.mark.parametrize("bad_id", ["../x", "a/b", ""])
+    def test_cron_job_rejects_bad_id(self, bad_id):
+        with pytest.raises(ValueError):
+            CronJob(
+                id=bad_id,
+                name="test",
+                schedule="* * * * *",
+                execution_mode=CronExecutionMode.SPAWN,
+                session_config=SessionCreate(
+                    name="test", project_dir="/tmp", initial_prompt="hi"
+                ),
+            )
+
+    def test_valid_hex_id_accepted(self):
+        """Generated hex IDs should pass validation."""
+        t = Template(name="test", initial_prompt="test")
+        assert t.id  # auto-generated hex ID should be fine
+
+    def test_builtin_hyphenated_id_accepted(self):
+        """Builtin template IDs with hyphens must pass validation."""
+        t = Template(id="builtin-review", name="Code Review", initial_prompt="review")
+        assert t.id == "builtin-review"

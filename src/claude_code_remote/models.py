@@ -13,6 +13,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, field_validator
 
+from .safe_path import validate_safe_id
+
 
 # --- Enums ---
 
@@ -94,6 +96,11 @@ class Session(BaseModel):
     require_multi_approval: bool = False
     cron_job_id: str | None = None
 
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
+
 
 class SessionSummary(BaseModel):
     """Lightweight session info for list views (no messages)."""
@@ -134,6 +141,11 @@ class Template(TemplateCreate):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex[:12])
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_builtin: bool = False
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
 
 
 # --- Project ---
@@ -213,6 +225,11 @@ class ApprovalRule(BaseModel):
     action: str = "approve"  # "approve" or "deny"
     project_dir: str | None = None  # scope to project, or None for global
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
 
 
 # --- Route request models ---
@@ -366,6 +383,11 @@ class WorkflowStep(BaseModel):
     status: WorkflowStepStatus = WorkflowStepStatus.PENDING
     session_id: str | None = None  # created session ID
 
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
+
 
 class WorkflowStatus(str, Enum):
     CREATED = "created"
@@ -390,6 +412,11 @@ class Workflow(BaseModel):
     steps: list[WorkflowStep] = Field(default_factory=list)
     status: WorkflowStatus = WorkflowStatus.CREATED
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
 
 
 # --- Collaboration ---
@@ -431,6 +458,11 @@ class CronJob(BaseModel):
     last_run_at: datetime | None = None
     last_run_status: CronRunStatus | None = None
 
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
+
 
 class CronJobCreate(BaseModel):
     name: str
@@ -464,6 +496,11 @@ class CronJobRun(BaseModel):
     completed_at: datetime | None = None
     cost_usd: float = 0.0
     error_message: str | None = None
+
+    @field_validator("id")
+    @classmethod
+    def _validate_id(cls, v: str) -> str:
+        return validate_safe_id(v)
 
 
 # --- Dashboard ---
