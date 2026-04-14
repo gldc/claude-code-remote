@@ -43,6 +43,7 @@ def allow():
         json.dumps(
             {
                 "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
                     "permissionDecision": "allow",
                 },
             }
@@ -56,9 +57,10 @@ def deny(reason="Denied"):
         json.dumps(
             {
                 "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
+                    "permissionDecisionReason": reason,
                 },
-                "systemMessage": reason,
             }
         )
     )
